@@ -1,3 +1,4 @@
+import functools
 import html
 import io
 import json
@@ -139,6 +140,7 @@ def translate_with_groq(
     return title_it, explanation_it
 
 
+@functools.lru_cache(maxsize=2)
 def prepare_photo(url: str) -> bytes:
     """Scarica l'immagine HD e la ricodifica in JPEG entro i limiti Telegram."""
     resp = requests.get(url, timeout=120, headers={"User-Agent": USER_AGENT})
@@ -308,7 +310,12 @@ def main() -> None:
             return
 
     tg_token = os.environ["TELEGRAM_BOT_TOKEN"]
-    tg_chat_id = os.environ["TELEGRAM_CHAT_ID"]
+    # Uno o più chat_id separati da virgola (es. "-1001111111111,-1002222222222").
+    tg_chat_ids = [
+        c.strip() for c in os.environ["TELEGRAM_CHAT_ID"].split(",") if c.strip()
+    ]
+    if not tg_chat_ids:
+        raise RuntimeError("TELEGRAM_CHAT_ID vuoto.")
     groq_api_key = os.environ["GROQ_API_KEY"]
     groq_model = os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL)
     state_file = os.environ.get("STATE_FILE", "").strip()
@@ -327,12 +334,26 @@ def main() -> None:
     title_it, explanation_it = translate_with_groq(
         apod["title"], apod["explanation"], groq_api_key, groq_model
     )
-    send_apod(tg_token, tg_chat_id, apod, title_it, explanation_it)
+    failures: list[str] = []
+    for chat_id in tg_chat_ids:
+        try:
+            send_apod(tg_token, chat_id, apod, title_it, explanation_it)
+            print(f"Inviata APOD {apod['date']} a {chat_id}.")
+        except Exception as exc:  # un gruppo in errore non blocca gli altri
+            print(f"Invio a {chat_id} fallito: {exc}", file=sys.stderr)
+            failures.append(chat_id)
 
+    if len(failures) == len(tg_chat_ids):
+        raise RuntimeError("Invio fallito in tutte le chat.")
+
+    # Salva la data anche con errori parziali, per non duplicare l'invio
+    # nei gruppi già serviti; l'esecuzione viene poi segnalata come fallita.
     if state_file:
         Path(state_file).write_text(apod["date"] + "\n", encoding="utf-8")
 
-    print(f"Inviata APOD {apod['date']} ({apod['media_type']}) con {groq_model}.")
+    print(f"APOD {apod['date']} ({apod['media_type']}) tradotta con {groq_model}.")
+    if failures:
+        raise RuntimeError(f"Invio fallito in: {', '.join(failures)}")
 
 
 if __name__ == "__main__":

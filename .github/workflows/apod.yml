@@ -35,6 +35,7 @@ jobs:
         run: python apod_it_bot.py
 
       - name: Aggiorna data ultima APOD inviata
+        if: success() || failure()
         run: |
           if [ -n "$(git status --porcelain last_date.txt)" ]; then
             git config user.name "github-actions[bot]"

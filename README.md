@@ -21,7 +21,7 @@ Il commit automatico di `last_date.txt` mantiene attivo il repository ed evita l
 3. **Groq** – su `console.groq.com` crea una API key gratuita (formato `gsk_...`, nessuna carta richiesta).
 4. **Secrets** – nel repository: *Settings → Secrets and variables → Actions → New repository secret*, crea:
    - `TELEGRAM_BOT_TOKEN`
-   - `TELEGRAM_CHAT_ID`
+   - `TELEGRAM_CHAT_ID` (più gruppi: id separati da virgola, senza spazi, es. `-1001111111111,-1002222222222`)
    - `GROQ_API_KEY`
 
    Se il commit di `last_date.txt` fallisce con errore 403: *Settings → Actions → General → Workflow permissions → Read and write permissions → Save*.
