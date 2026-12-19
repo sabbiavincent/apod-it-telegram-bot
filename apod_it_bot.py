@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -207,17 +208,25 @@ def tg_call(
     files: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     url = f"https://api.telegram.org/bot{token}/{method}"
-    if files:
-        resp = requests.post(url, data=payload, files=files, timeout=90)
-    else:
-        resp = requests.post(url, json=payload, timeout=45)
-    try:
-        data = resp.json()
-    except ValueError:
-        data = {"ok": False, "status": resp.status_code, "body": resp.text[:300]}
-    if not resp.ok or not data.get("ok"):
-        raise RuntimeError(f"Telegram {method} fallito: {data}")
-    return data
+    for attempt in range(4):
+        if files:
+            resp = requests.post(url, data=payload, files=files, timeout=90)
+        else:
+            resp = requests.post(url, json=payload, timeout=45)
+        try:
+            data = resp.json()
+        except ValueError:
+            data = {"ok": False, "status": resp.status_code, "body": resp.text[:300]}
+        if resp.ok and data.get("ok"):
+            return data
+        # 429: modalità lenta del gruppo o limite di frequenza: attende e riprova.
+        retry_after = (data.get("parameters") or {}).get("retry_after")
+        if resp.status_code == 429 and retry_after and retry_after <= 300 and attempt < 3:
+            print(f"Telegram {method}: attendo {retry_after} s (429).", file=sys.stderr)
+            time.sleep(int(retry_after) + 1)
+            continue
+        break
+    raise RuntimeError(f"Telegram {method} fallito: {data}")
 
 
 def send_apod(
@@ -270,17 +279,16 @@ def send_apod(
         )
         short_caption = f"{header_html}{credit_line}"
 
+        caption_complete = full_plain_len <= CAPTION_PLAIN_LIMIT
         try:
             photo = prepare_photo(apod["hdurl"])
-            if full_plain_len <= CAPTION_PLAIN_LIMIT:
+            if caption_complete:
                 send_photo(
                     f"{header_html}\n\n{html.escape(explanation_it)}{credit_line}{source_line}",
                     photo,
                 )
             else:
                 send_photo(short_caption, photo)
-                send_text_chunks("", explanation_it, source_line.strip())
-            return
         except (RuntimeError, ValueError, OSError, requests.RequestException) as exc:
             # Fallback se il download/ricodifica o sendPhoto falliscono.
             print(f"Invio foto fallito, ripiego su sendMessage: {exc}", file=sys.stderr)
@@ -291,6 +299,11 @@ def send_apod(
             ).strip()
             send_text_chunks(header_html, explanation_it, fallback_footer)
             return
+        # Foto inviata: il testo segue fuori dal try, così un suo errore
+        # non provoca un secondo invio con intestazione duplicata.
+        if not caption_complete:
+            send_text_chunks("", explanation_it, source_line.strip())
+        return
 
     # Gestione video / iframe
     media_note = (
