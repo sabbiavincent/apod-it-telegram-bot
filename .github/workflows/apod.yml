@@ -5,6 +5,10 @@ on:
     # 05:30 UTC = 07:30 CEST (estate) | 06:30 UTC = 07:30 CET (inverno)
     - cron: "30 5 * * *"
     - cron: "30 6 * * *"
+    # Recuperi se GitHub salta o ritarda gli orari principali
+    # (last_date.txt impedisce i doppioni).
+    - cron: "15 7 * * *"
+    - cron: "0 8 * * *"
   workflow_dispatch:
 
 permissions:
