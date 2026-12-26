@@ -1,0 +1,45 @@
+name: Quiz di prova
+
+on:
+  workflow_dispatch:
+    inputs:
+      azione:
+        description: "simula = non pubblica nulla; esito = chiude i quiz aperti; dettaglio / luce = esito dei precedenti e nuovo quiz"
+        type: choice
+        options: [simula, esito, dettaglio, luce]
+        default: simula
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apod
+  cancel-in-progress: false
+
+jobs:
+  quiz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests tzdata pillow
+      - name: Quiz nel gruppo di prova
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          AZIONE: ${{ inputs.azione }}
+        run: python quiz_bot.py "$AZIONE" --prova
+      - name: Salva lo stato
+        if: success() || failure()
+        run: |
+          if [ -n "$(git status --porcelain quiz_stato_prova.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add quiz_stato_prova.json
+            git commit -m "chore: stato del quiz di prova"
+            git pull --rebase -q
+            git push
+          fi

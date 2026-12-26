@@ -38,13 +38,27 @@ jobs:
           STATE_FILE: last_date.txt
         run: python apod_it_bot.py
 
+      # Venerdì il quiz, lunedì l'esito (avvio delle 10:30). Un errore qui
+      # non tocca l'APOD. Interruttore: quiz_config.json.
+      - name: Quiz settimanale
+        if: success() || failure()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python quiz_bot.py auto
+
       - name: Aggiorna data ultima APOD inviata
         if: success() || failure()
         run: |
-          if [ -n "$(git status --porcelain last_date.txt)" ]; then
+          touch quiz_stato.json && [ -s quiz_stato.json ] || rm -f quiz_stato.json
+          if [ -n "$(git status --porcelain last_date.txt quiz_stato.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add last_date.txt
+            [ -f quiz_stato.json ] && git add quiz_stato.json
             git commit -m "chore: aggiorna last_date.txt"
+            git pull --rebase -q
             git push
           fi
