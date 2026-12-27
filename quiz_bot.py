@@ -236,7 +236,7 @@ def tavola(foto: list[Image.Image], ritaglio: Image.Image) -> Image.Image:
 
 # -------------------------------------------------------------------- Groq
 
-def groq(sistema: str, dati: dict[str, Any]) -> dict[str, Any]:
+def groq(sistema: str, dati: dict[str, Any], impegno: str = "low") -> dict[str, Any]:
     for tentativo in range(4):
         r = requests.post(
             GROQ_ENDPOINT,
@@ -244,7 +244,7 @@ def groq(sistema: str, dati: dict[str, Any]) -> dict[str, Any]:
             json={
                 "model": os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL),
                 "temperature": 0,
-                "reasoning_effort": "low",
+                "reasoning_effort": impegno,
                 "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": sistema},
@@ -269,7 +269,7 @@ PROMPT_TITOLO = """Sei un redattore scientifico italiano di astronomia e astrona
 Ricevi titolo e testo inglese di una foto astronomica. Rendi in italiano SOLO il titolo.
 Regole:
 - Leggi il testo per capire che cosa mostra la foto, poi usa il termine tecnico italiano in uso, mai il calco parola per parola.
-- Esempi: "moonship", "lunar module" = "modulo lunare"; "spacewalk" = "attività extraveicolare"; "lander" = "lander"; "rover" = "rover"; "sun pillar" = "pilastro solare"; "dust devil" = "diavolo di sabbia"; "star forming region" = "regione di formazione stellare"; "dark nebula" = "nebulosa oscura"; "tidal tail" = "coda mareale"; "Iapetus" = "Giapeto"; "Tarantula Nebula" = "nebulosa Tarantola"; "Tadpole Galaxy" = "galassia Girino".
+- Esempi: "moonship", "lunar module" = "modulo lunare"; "spacewalk" = "attività extraveicolare"; "lander" = "lander"; "rover" = "rover"; "sun pillar" = "pilastro solare"; "dust devil" = "diavolo di sabbia"; "star forming region" = "regione di formazione stellare"; "dark nebula" = "nebulosa oscura"; "tidal tail" = "coda mareale"; "Iapetus" = "Giapeto"; "Tarantula Nebula" = "nebulosa Tarantola"; "Tadpole Galaxy" = "galassia Girino"; "Helix Nebula" = "nebulosa Elica"; "infrared X" = "X nell'infrarosso".
 - Traduci i nomi propri che hanno una forma italiana consolidata (satelliti, nebulose, galassie, costellazioni).
 - Se il titolo contiene un gioco di parole intraducibile, scrivi un titolo descrittivo e sobrio di ciò che la foto mostra.
 - Maiuscole all'italiana: solo la prima parola e i nomi propri. Lascia invariate le sigle di catalogo e i nomi di missioni.
@@ -277,10 +277,16 @@ Regole:
 Rispondi in JSON: {"it": "..."}"""
 
 
+def elisioni(t: str) -> str:
+    """Rete di sicurezza: «il ammasso» diventa «l'ammasso», «del ammasso» «dell'ammasso»."""
+    t = re.sub(r"\b([Ii])l (?=[aeiouàèéìòù])", lambda m: "L'" if m[1] == "I" else "l'", t)
+    return re.sub(r"\b([Dd]e|[Aa]|[Dd]a|[Nn]e|[Ss]u)l (?=[aeiouàèéìòù])", r"\1ll'", t)
+
+
 def titolo_it(titolo: str, testo: str) -> str:
     try:
-        t = groq(PROMPT_TITOLO, {"titolo": titolo, "testo": testo})["it"]
-        return str(t).strip().rstrip(".") or titolo
+        t = groq(PROMPT_TITOLO, {"titolo": titolo, "testo": testo}, "medium")["it"]
+        return elisioni(str(t).strip().rstrip(".")) or titolo
     except Exception as exc:
         print(f"Titolo non tradotto: {type(exc).__name__}", file=sys.stderr)
         return titolo
