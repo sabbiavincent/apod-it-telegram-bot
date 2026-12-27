@@ -15,23 +15,9 @@
   "sagittariusa",
   "thegalacticcenter"
  ],
- "aperti": [
-  {
-   "messaggio": 31,
-   "tipo": "luce",
-   "opzioni": [
-    "L'Impero romano",
-    "L'Egitto delle grandi piramidi",
-    "L'ultima glaciazione",
-    "I primi rappresentanti del genere Homo"
-   ],
-   "giusta": 2,
-   "inviato": "2026-12-27T14:02+01:00",
-   "testo": "La luce ha viaggiato circa 26.000 anni. L'ultimo periodo glaciale finì circa 11.700 anni fa.",
-   "link": "https://science.nasa.gov/image-article/apod-2006-january-13-stars-of-the-galactic-center/"
-  }
- ],
+ "aperti": [],
  "votanti": [
+  2,
   2
  ],
  "ultima_epoca": 3
