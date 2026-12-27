@@ -1,38 +1,38 @@
 {
- "prossima_settimana": "2006-01-08",
- "ultimo_tipo": "dettaglio",
+ "prossima_settimana": "2006-01-15",
+ "ultimo_tipo": "luce",
  "ultimo_giorno": "2026-12-27",
  "sospeso": false,
  "impronte": [
   "00b4343a3c3c1c0c",
   "2e0d9f8f8f2f6fef",
   "0f2f4f2b0d1d806c",
-  "11944f8393060e10"
+  "11944f8393060e10",
+  "5e0c311f0f076723"
  ],
- "oggetti": [],
+ "oggetti": [
+  "milkywaycenter",
+  "sagittariusa",
+  "thegalacticcenter"
+ ],
  "aperti": [
   {
-   "messaggio": 28,
-   "tipo": "dettaglio",
+   "messaggio": 31,
+   "tipo": "luce",
    "opzioni": [
-    "Foto 1",
-    "Foto 2",
-    "Foto 3",
-    "Foto 4"
+    "L'Impero romano",
+    "L'Egitto delle grandi piramidi",
+    "L'ultima glaciazione",
+    "I primi rappresentanti del genere Homo"
    ],
-   "giusta": 3,
-   "inviato": "2026-12-27T10:01+01:00",
-   "testo": "È la foto 4: Il modulo lunare dell'Apollo 17.",
-   "link": "https://science.nasa.gov/image-article/apod-2006-january-7-apollo-17-s-moonship/",
-   "data": "2006-01-07",
-   "box": [
-    0.6144643828167482,
-    0.2976694915254237,
-    0.8743882544861338,
-    0.5508474576271186
-   ],
-   "url": "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2006/january/as17-149-22859HR.jpg"
+   "giusta": 2,
+   "inviato": "2026-12-27T14:02+01:00",
+   "testo": "La luce ha viaggiato circa 26.000 anni. L'ultimo periodo glaciale finì circa 11.700 anni fa.",
+   "link": "https://science.nasa.gov/image-article/apod-2006-january-13-stars-of-the-galactic-center/"
   }
  ],
- "votanti": []
+ "votanti": [
+  2
+ ],
+ "ultima_epoca": 3
 }
