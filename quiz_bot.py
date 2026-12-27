@@ -279,8 +279,8 @@ Rispondi in JSON: {"it": "..."}"""
 
 def elisioni(t: str) -> str:
     """Rete di sicurezza: «il ammasso» diventa «l'ammasso», «del ammasso» «dell'ammasso»."""
-    t = re.sub(r"\b([Ii])l (?=[aeiouàèéìòù])", lambda m: "L'" if m[1] == "I" else "l'", t)
-    return re.sub(r"\b([Dd]e|[Aa]|[Dd]a|[Nn]e|[Ss]u)l (?=[aeiouàèéìòù])", r"\1ll'", t)
+    t = re.sub(r"\b([Ii])l (?=[aeiouàèéìòùAEIOUÈ])", lambda m: "L'" if m[1] == "I" else "l'", t)
+    return re.sub(r"\b([Dd]e|[Aa]|[Dd]a|[Nn]e|[Ss]u)l (?=[aeiouàèéìòùAEIOUÈ])", r"\1ll'", t)
 
 
 def titolo_it(titolo: str, testo: str) -> str:
