@@ -255,12 +255,21 @@ def groq(sistema: str, dati: dict[str, Any]) -> dict[str, Any]:
     return json.loads(r.json()["choices"][0]["message"]["content"])
 
 
-def titolo_it(titolo: str) -> str:
+PROMPT_TITOLO = """Sei un redattore scientifico italiano di astronomia e astronautica.
+Ricevi titolo e testo inglese di una foto astronomica. Rendi in italiano SOLO il titolo.
+Regole:
+- Leggi il testo per capire che cosa mostra la foto, poi usa il termine tecnico italiano in uso, mai il calco parola per parola.
+- Esempi: "moonship", "lunar module" = "modulo lunare"; "spacewalk" = "attività extraveicolare"; "lander" = "lander"; "rover" = "rover"; "sun pillar" = "pilastro solare"; "dust devil" = "diavolo di sabbia"; "star forming region" = "regione di formazione stellare"; "dark nebula" = "nebulosa oscura".
+- Se il titolo contiene un gioco di parole intraducibile, scrivi un titolo descrittivo e sobrio di ciò che la foto mostra.
+- Maiuscole all'italiana: solo la prima parola e i nomi propri. Lascia invariate le sigle di catalogo e i nomi di missioni.
+- Rileggi: il titolo deve suonare naturale a un astronomo italiano.
+Rispondi in JSON: {"it": "..."}"""
+
+
+def titolo_it(titolo: str, testo: str) -> str:
     try:
-        t = groq('Traduci in italiano questo titolo astronomico, con lessico corretto. '
-                 'Lascia invariate le sigle di catalogo. Rispondi in JSON: {"it": "..."}',
-                 {"titolo": titolo})["it"]
-        return str(t).strip() or titolo
+        t = groq(PROMPT_TITOLO, {"titolo": titolo, "testo": testo})["it"]
+        return str(t).strip().rstrip(".") or titolo
     except Exception as exc:
         print(f"Titolo non tradotto: {type(exc).__name__}", file=sys.stderr)
         return titolo
@@ -377,7 +386,7 @@ def crea_dettaglio(voci: list[dict[str, str]], stato: dict[str, Any], rng: rando
     segnata = img.copy()
     ImageDraw.Draw(segnata).rectangle(box, outline=(255, 196, 0), width=max(4, min(img.size) // 160))
     cred = "\n".join(f"{i + 1}. {html.escape(s[0]['crediti'][:120] or 'NASA')}" for i, s in enumerate(scelte))
-    titolo = titolo_it(v["titolo"])
+    titolo = titolo_it(v["titolo"], v["testo"])
     return {
         "tipo": "dettaglio",
         "foto": jpeg(tavola([s[1] for s in scelte], img.crop(box))),
@@ -529,6 +538,9 @@ def main() -> None:
 
     if args.azione == "simula":  # costruisce i quiz senza inviare nulla
         trova_gruppo(token, True)
+        for k in range(2):
+            for v in settimana(INIZIO_ARCHIVIO + timedelta(days=7 * k)):
+                print("TITOLO", v["titolo"], "=>", titolo_it(v["titolo"], v["testo"]))
         for tipo in ("dettaglio", "luce"):
             q = crea_quiz(tipo, leggi_stato(Path("/inesistente")), True)
             Path("simulazione").mkdir(exist_ok=True)
