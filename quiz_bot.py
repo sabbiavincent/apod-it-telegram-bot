@@ -15,6 +15,7 @@ import os
 import random
 import re
 import sys
+import time
 from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -236,21 +237,30 @@ def tavola(foto: list[Image.Image], ritaglio: Image.Image) -> Image.Image:
 # -------------------------------------------------------------------- Groq
 
 def groq(sistema: str, dati: dict[str, Any]) -> dict[str, Any]:
-    r = requests.post(
-        GROQ_ENDPOINT,
-        headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"},
-        json={
-            "model": os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL),
-            "temperature": 0,
-            "reasoning_effort": "low",
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": sistema},
-                {"role": "user", "content": json.dumps(dati, ensure_ascii=False)},
-            ],
-        },
-        timeout=60,
-    )
+    for tentativo in range(4):
+        r = requests.post(
+            GROQ_ENDPOINT,
+            headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"},
+            json={
+                "model": os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL),
+                "temperature": 0,
+                "reasoning_effort": "low",
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": sistema},
+                    {"role": "user", "content": json.dumps(dati, ensure_ascii=False)},
+                ],
+            },
+            timeout=60,
+        )
+        if r.status_code != 429 or tentativo == 3:
+            break
+        # limite al minuto del piano gratuito: attende e riprova
+        try:
+            attesa = float(r.headers.get("retry-after", 20))
+        except ValueError:
+            attesa = 20.0
+        time.sleep(min(attesa, 65) + 1)
     r.raise_for_status()
     return json.loads(r.json()["choices"][0]["message"]["content"])
 
@@ -259,7 +269,8 @@ PROMPT_TITOLO = """Sei un redattore scientifico italiano di astronomia e astrona
 Ricevi titolo e testo inglese di una foto astronomica. Rendi in italiano SOLO il titolo.
 Regole:
 - Leggi il testo per capire che cosa mostra la foto, poi usa il termine tecnico italiano in uso, mai il calco parola per parola.
-- Esempi: "moonship", "lunar module" = "modulo lunare"; "spacewalk" = "attività extraveicolare"; "lander" = "lander"; "rover" = "rover"; "sun pillar" = "pilastro solare"; "dust devil" = "diavolo di sabbia"; "star forming region" = "regione di formazione stellare"; "dark nebula" = "nebulosa oscura".
+- Esempi: "moonship", "lunar module" = "modulo lunare"; "spacewalk" = "attività extraveicolare"; "lander" = "lander"; "rover" = "rover"; "sun pillar" = "pilastro solare"; "dust devil" = "diavolo di sabbia"; "star forming region" = "regione di formazione stellare"; "dark nebula" = "nebulosa oscura"; "tidal tail" = "coda mareale"; "Iapetus" = "Giapeto"; "Tarantula Nebula" = "nebulosa Tarantola"; "Tadpole Galaxy" = "galassia Girino".
+- Traduci i nomi propri che hanno una forma italiana consolidata (satelliti, nebulose, galassie, costellazioni).
 - Se il titolo contiene un gioco di parole intraducibile, scrivi un titolo descrittivo e sobrio di ciò che la foto mostra.
 - Maiuscole all'italiana: solo la prima parola e i nomi propri. Lascia invariate le sigle di catalogo e i nomi di missioni.
 - Rileggi: il titolo deve suonare naturale a un astronomo italiano.
@@ -318,7 +329,7 @@ def crea_luce(voci: list[dict[str, str]], stato: dict[str, Any], rng: random.Ran
             "Stabilisci a quale oggetto celeste si riferisce la distanza e se quell'oggetto è il soggetto principale "
             "della foto. Rispondi in JSON: {\"oggetto_en\": nome copiato alla lettera dal testo, "
             "\"alias\": [altri nomi o sigle di catalogo dello stesso oggetto], "
-            "\"oggetto_it\": nome italiano con articolo determinativo minuscolo (es. \"la galassia di Andromeda\"), "
+            "\"oggetto_it\": nome italiano con articolo determinativo minuscolo e forma consolidata in italiano, mai inglese (es. \"la galassia di Andromeda\", \"la nebulosa Tarantola\"), "
             "\"soggetto_principale\": true|false}",
             {"titolo": v["titolo"], "testo": v["testo"], "frase": frase},
         )
@@ -538,9 +549,8 @@ def main() -> None:
 
     if args.azione == "simula":  # costruisce i quiz senza inviare nulla
         trova_gruppo(token, True)
-        for k in range(2):
-            for v in settimana(INIZIO_ARCHIVIO + timedelta(days=7 * k)):
-                print("TITOLO", v["titolo"], "=>", titolo_it(v["titolo"], v["testo"]))
+        for v in settimana(INIZIO_ARCHIVIO + timedelta(days=7))[:5]:
+            print("TITOLO", v["titolo"], "=>", titolo_it(v["titolo"], v["testo"]))
         for tipo in ("dettaglio", "luce"):
             q = crea_quiz(tipo, leggi_stato(Path("/inesistente")), True)
             Path("simulazione").mkdir(exist_ok=True)
