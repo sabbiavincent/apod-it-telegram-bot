@@ -75,11 +75,22 @@ RE_DISTANZA = [
 ]
 
 
+def riprova(f: Any, *args: Any, **kw: Any) -> Any:
+    """Ripete dopo una caduta di rete. Solo per letture: ripetere un invio creerebbe doppioni."""
+    for attesa in (3, 10, 30):
+        try:
+            return f(*args, **kw)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            print(f"Rete: {type(exc).__name__}, riprovo fra {attesa} s.", file=sys.stderr)
+            time.sleep(attesa)
+    return f(*args, **kw)
+
+
 # ---------------------------------------------------------------- archivio
 
 @functools.lru_cache(maxsize=64)
 def pagina(n: int) -> tuple[dict[str, Any], ...]:
-    r = requests.get(APOD_ENDPOINT, params={"page": n}, timeout=90,
+    r = riprova(requests.get, APOD_ENDPOINT, params={"page": n}, timeout=90,
                      headers={"User-Agent": USER_AGENT})
     r.raise_for_status()
     dati = r.json()
@@ -130,7 +141,7 @@ def apri_foto(v: dict[str, str]) -> Image.Image | None:
     if v["tipo"] != "image" or not v["foto"] or SEGNAPOSTO in v["foto"]:
         return None
     try:
-        r = requests.get(v["foto"], timeout=120, headers={"User-Agent": USER_AGENT})
+        r = riprova(requests.get, v["foto"], timeout=120, headers={"User-Agent": USER_AGENT})
         r.raise_for_status()
         img = Image.open(io.BytesIO(r.content))
         img.draft("RGB", (2560, 2560))
@@ -237,7 +248,8 @@ def tavola(foto: list[Image.Image], ritaglio: Image.Image) -> Image.Image:
 
 def groq(sistema: str, dati: dict[str, Any], impegno: str = "low") -> dict[str, Any]:
     for tentativo in range(4):
-        r = requests.post(
+        r = riprova(
+            requests.post,
             GROQ_ENDPOINT,
             headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"},
             json={
@@ -450,7 +462,7 @@ def crea_quiz(tipo: str, stato: dict[str, Any], insisti: bool) -> dict[str, Any]
 def trova_gruppo(token: str, prova: bool) -> str:
     """Riconosce il gruppo dal nome. Il registro è pubblico: non stampa nomi."""
     ids = [c.strip() for c in os.environ["TELEGRAM_CHAT_ID"].split(",") if c.strip()]
-    nomi = {c: chiave(tg_call(token, "getChat", {"chat_id": c})["result"].get("title", "")) for c in ids}
+    nomi = {c: chiave(riprova(tg_call, token, "getChat", {"chat_id": c})["result"].get("title", "")) for c in ids}
     principali = [c for c, n in nomi.items() if GRUPPO_PRINCIPALE in n]
     if len(principali) != 1:
         raise RuntimeError(f"Gruppo principale non riconosciuto ({len(principali)} corrispondenze): non invio nulla.")
@@ -459,7 +471,7 @@ def trova_gruppo(token: str, prova: bool) -> str:
     altri = [c for c in ids if c != principali[0]]
     if len(altri) != 1:
         raise RuntimeError(f"Gruppo di prova ambiguo ({len(altri)} candidati): non invio nulla.")
-    membri = tg_call(token, "getChatMemberCount", {"chat_id": altri[0]})["result"]
+    membri = riprova(tg_call, token, "getChatMemberCount", {"chat_id": altri[0]})["result"]
     if membri > MAX_MEMBRI_PROVA:
         raise RuntimeError(f"Il gruppo di prova ha {membri} membri: non invio nulla.")
     print(f"Gruppo di prova riconosciuto: {membri} membri, bot compreso.")
