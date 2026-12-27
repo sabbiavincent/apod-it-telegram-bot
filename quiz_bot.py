@@ -359,7 +359,8 @@ def crea_luce(voci: list[dict[str, str]], stato: dict[str, Any], rng: random.Ran
         return {
             "tipo": "luce",
             "foto": jpeg(img),
-            "didascalia": f"<b>Luce fossile</b>\nNella foto: {html.escape(it)}.{cred}",
+            "didascalia": f"<b>Luce fossile</b>\nNella foto: {html.escape(it)}.{cred}"
+                          f'\n\n<a href="{html.escape(v["link"], quote=True)}">Pagina originale NASA APOD</a>',
             "domanda": f"La luce che vedi è partita circa {anni_it(anni)} fa. Che cosa c'era allora sulla Terra?",
             "opzioni": [EPOCHE[i][2] for i in opz],
             "giusta": opz.index(k),
@@ -503,6 +504,11 @@ def manda_esiti(token: str, chat: str, stato: dict[str, Any]) -> None:
         if "voti" not in a:  # stopPoll riesce una volta sola: il risultato si salva
             p = tg_call(token, "stopPoll", {"chat_id": chat, "message_id": a["messaggio"]})["result"]
             a["voti"] = [o["voter_count"] for o in p["options"]]
+        if a["tipo"] == "luce":  # risposta e spiegazione si leggono già dopo il voto
+            stato["votanti"].append(sum(a["voti"]))
+            stato["aperti"].remove(a)
+            print(f"Quiz «luce» chiuso senza messaggi: {sum(a['voti'])} voti.")
+            continue
         base = {"chat_id": chat, "parse_mode": "HTML",
                 "reply_parameters": {"message_id": a["messaggio"], "allow_sending_without_reply": True}}
         testo = testo_esito(a)
@@ -568,7 +574,11 @@ def main() -> None:
             if len(ultimi) == SETTIMANE_SOGLIA and max(ultimi) < SOGLIA_VOTANTI:
                 stato["sospeso"] = True
                 percorso.write_text(json.dumps(stato, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                print("Pochi votanti per sei settimane: rubrica sospesa.")
+                # avviso solo nel gruppo di prova: decide Micro se riprendere
+                tg_call(token, "sendMessage", {"chat_id": trova_gruppo(token, True), "text":
+                        f"Quiz sospesi nel gruppo principale: negli ultimi {SETTIMANE_SOGLIA} quiz i votanti "
+                        f"sono stati {', '.join(map(str, ultimi))}, sempre meno di {SOGLIA_VOTANTI}."})
+                print("Pochi votanti per sei quiz: rubrica sospesa.")
                 return
             tipo = "luce" if stato["ultimo_tipo"] == "dettaglio" else "dettaglio"
         elif not stato["aperti"]:

@@ -42,11 +42,11 @@ Senza `STATE_FILE` l'esecuzione locale invia sempre, anche se l'APOD è già sta
 
 ## Quiz settimanale (`quiz_bot.py`)
 
-La domenica alle 10:30 un quiz, il lunedì alla stessa ora la soluzione. Si alternano «Il dettaglio» (da quale di quattro foto viene un particolare) e «Luce fossile» (che cosa c'era sulla Terra quando partì la luce). Il materiale viene dall'archivio APOD, una settimana per volta da gennaio 2006.
+La domenica alle 10:30 un quiz, il lunedì alla stessa ora la chiusura; la soluzione con foto esce solo per «Il dettaglio». Si alternano «Il dettaglio» (da quale di quattro foto viene un particolare) e «Luce fossile» (che cosa c'era sulla Terra quando partì la luce). Il materiale viene dall'archivio APOD, una settimana per volta da gennaio 2006.
 
 - **Interruttore:** `quiz_config.json`, `"attivo": true` oppure `false`; `dal` è la data del primo quiz. Vale solo per il gruppo principale.
 - **Prova:** *Actions → Quiz di prova → Run workflow*. Pubblica solo nel gruppo di prova; `simula` non pubblica nulla.
 - **Ripetizioni:** impronte delle foto e oggetti già usati sono in `quiz_stato.json`.
-- **Sospensione:** sei quiz consecutivi sotto i cinque votanti fermano la rubrica.
+- **Sospensione:** sei quiz consecutivi sotto i cinque votanti fermano la rubrica, con un avviso nel solo gruppo di prova.
 
 Fonti della tabella delle epoche: International Chronostratigraphic Chart (ICS); Hublin et al. 2017, *Nature* 546, 289 (*Homo sapiens*, circa 300.000 anni); Villmoare et al. 2015, *Science* 347, 1352 (genere *Homo*, 2,8 milioni di anni); Bajpai e Gingerich 1998, *PNAS* 95, 15464 (archeoceti).
