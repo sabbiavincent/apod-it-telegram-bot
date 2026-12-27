@@ -38,7 +38,7 @@ jobs:
           STATE_FILE: last_date.txt
         run: python apod_it_bot.py
 
-      # Venerdì il quiz, lunedì l'esito (avvio delle 10:30). Un errore qui
+      # Domenica il quiz, lunedì la soluzione (avvio delle 10:30). Un errore qui
       # non tocca l'APOD. Interruttore: quiz_config.json.
       - name: Quiz settimanale
         if: success() || failure()

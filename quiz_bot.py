@@ -16,7 +16,6 @@ import random
 import re
 import sys
 import time
-from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -371,8 +370,6 @@ def crea_luce(voci: list[dict[str, str]], stato: dict[str, Any], rng: random.Ran
             "esito": {
                 "testo": f"La luce ha viaggiato circa {anni_it(anni)}. {EPOCHE[k][3]}",
                 "link": v["link"],
-                "anni": anni,
-                "eta": [math.sqrt(EPOCHE[i][0] * EPOCHE[i][1]) for i in opz],
             },
         }
     return None
@@ -492,26 +489,13 @@ def manda_quiz(token: str, chat: str, q: dict[str, Any], stato: dict[str, Any]) 
     print(f"Quiz «{q['tipo']}» pubblicato.")
 
 
-def testo_esito(a: dict[str, Any], voti: list[int]) -> str:
-    tot = sum(voti)
-    righe = ["<b>Esito del quiz</b>", html.escape(a["testo"])]
-    if tot == 0:
-        righe.append("Nessun voto.")
-    else:
-        ok = voti[a["giusta"]]
-        righe.append(f"Voti: {tot}. Risposte esatte: {ok} ({round(100 * ok / tot)}%).")
-        sbagli = Counter({i: n for i, n in enumerate(voti) if i != a["giusta"] and n})
-        if sbagli:
-            i, n = sbagli.most_common(1)[0]
-            riga = f"Errore più frequente: «{html.escape(a['opzioni'][i])}» ({n} su {tot})"
-            if a["tipo"] == "luce":
-                f = max(a["eta"][i] / a["anni"], a["anni"] / a["eta"][i])
-                cifre = 10 ** max(0, math.floor(math.log10(f)))
-                f = f"{round(f / cifre) * cifre:,}".replace(",", ".")
-                riga += f", lontano nel tempo di un fattore {f} circa"
-            righe.append(riga + ".")
-    righe.append(f'<a href="{html.escape(a["link"], quote=True)}">Pagina originale NASA APOD</a>')
-    return "\n\n".join(righe)
+def testo_esito(a: dict[str, Any]) -> str:
+    """Solo la soluzione: voti e percentuali si leggono già nel sondaggio chiuso."""
+    return "\n\n".join([
+        "<b>Soluzione del quiz</b>",
+        html.escape(a["testo"]),
+        f'<a href="{html.escape(a["link"], quote=True)}">Pagina originale NASA APOD</a>',
+    ])
 
 
 def manda_esiti(token: str, chat: str, stato: dict[str, Any]) -> None:
@@ -521,7 +505,7 @@ def manda_esiti(token: str, chat: str, stato: dict[str, Any]) -> None:
             a["voti"] = [o["voter_count"] for o in p["options"]]
         base = {"chat_id": chat, "parse_mode": "HTML",
                 "reply_parameters": {"message_id": a["messaggio"], "allow_sending_without_reply": True}}
-        testo = testo_esito(a, a["voti"])
+        testo = testo_esito(a)
         inviato = False
         if a["tipo"] == "dettaglio":
             img = apri_foto({"tipo": "image", "foto": a["url"], "data": a["data"]})
@@ -565,17 +549,19 @@ def main() -> None:
                              ensure_ascii=False, indent=1))
         return
 
-    if not args.prova and not json.loads(Path("quiz_config.json").read_text())["attivo"]:
+    config = json.loads(Path("quiz_config.json").read_text())
+    oggi = datetime.now(ZoneInfo("Europe/Rome")).date().isoformat()
+    if not args.prova and (not config["attivo"] or oggi < config["dal"]):
         print("Quiz non ancora attivi nel gruppo principale: salto.")
         return
 
     fai_esito, tipo = True, args.azione
-    if args.azione == "auto":  # venerdì il quiz, lunedì l'esito, dalle 10 in poi
+    if args.azione == "auto":  # domenica il quiz, lunedì la soluzione, dalle 10 in poi
         ora = datetime.now(ZoneInfo("Europe/Rome"))
-        if ora.hour < 10 or ora.weekday() not in (0, 4):
+        if ora.hour < 10 or ora.weekday() not in (0, 6):
             return
         tipo = "esito"
-        if ora.weekday() == 4:
+        if ora.weekday() == 6:
             if stato["ultimo_giorno"] == ora.date().isoformat() or stato["sospeso"]:
                 return
             ultimi = stato["votanti"][-SETTIMANE_SOGLIA:]

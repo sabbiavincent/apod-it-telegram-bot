@@ -42,9 +42,9 @@ Senza `STATE_FILE` l'esecuzione locale invia sempre, anche se l'APOD è già sta
 
 ## Quiz settimanale (`quiz_bot.py`)
 
-Il venerdì alle 10:30 un quiz, il lunedì l'esito. Si alternano «Il dettaglio» (da quale di quattro foto viene un particolare) e «Luce fossile» (che cosa c'era sulla Terra quando partì la luce). Il materiale viene dall'archivio APOD, una settimana per volta da gennaio 2006.
+La domenica alle 10:30 un quiz, il lunedì alla stessa ora la soluzione. Si alternano «Il dettaglio» (da quale di quattro foto viene un particolare) e «Luce fossile» (che cosa c'era sulla Terra quando partì la luce). Il materiale viene dall'archivio APOD, una settimana per volta da gennaio 2006.
 
-- **Interruttore:** `quiz_config.json`, `"attivo": true` oppure `false`. Vale solo per il gruppo principale.
+- **Interruttore:** `quiz_config.json`, `"attivo": true` oppure `false`; `dal` è la data del primo quiz. Vale solo per il gruppo principale.
 - **Prova:** *Actions → Quiz di prova → Run workflow*. Pubblica solo nel gruppo di prova; `simula` non pubblica nulla.
 - **Ripetizioni:** impronte delle foto e oggetti già usati sono in `quiz_stato.json`.
 - **Sospensione:** sei quiz consecutivi sotto i cinque votanti fermano la rubrica.
